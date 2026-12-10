@@ -474,6 +474,9 @@ python:
     pypi: langchain-runpod
     docs_url: https://docs.runpod.io/overview
   tools:
+  - name: ClousdToolkit
+    pypi: langchain-clousd
+    docs_url: https://github.com/Clousd-Android/langchain-clousd#readme
   - name: SkewtapeToolkit
     pypi: langchain-skewtape
     docs_url: https://github.com/skewtape/langchain-skewtape#readme

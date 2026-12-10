@@ -3555,3 +3555,7 @@ packages:
   name_title: MIND
   repo: theastraway/mind-langchainjs
   js: "@astramindapp/langchain"
+- name: langchain-clousd
+  name_title: ClousdToolkit
+  repo: Clousd-Android/langchain-clousd
+  js: "n/a"
