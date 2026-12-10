@@ -23,7 +23,7 @@ Deployments use the newest `stable` version by default and are automatically upd
 
 ## v0.20
 
-Latest version: `0.20.0rc6`
+Latest version: `0.20.0rc7`
 
 <Callout icon="info" color="#F59E0B">
 This minor line is still a release candidate. The last stable release is `0.19.3`.
@@ -46,6 +46,8 @@ This minor line is still a release candidate. The last stable release is `0.19.3
 - Adds `LS_APM_DATADOG_USE_EXTERNAL_AGENT` to send Datadog traces to an existing Datadog Agent (sidecar or host) instead of the embedded agent
 - Adds `CORE_LOG_FILE` to mirror core gRPC application logs to a file and support rename-based rotation.
 - Adds a `run_status` event to the thread stream (`lifecycle` and `run_modes` modes) for every run status change, keeps streaming to live subscribers when Redis reaches its memory limit, and fixes `langgraph dev` thread streams sometimes dropping an event.
+- Reduces per-token streaming overhead by serializing small stream events inline on the event loop instead of offloading every event to a thread pool.
+- Improves thread read latency and memory usage by passing raw JSON bytes through without intermediate parsing
 
 #### Fixes
 - Fixes checkpoint writes hanging indefinitely when a database write stops responding. The `CHECKPOINT_MAX_BATCH_SIZE`, `CHECKPOINT_BATCH_DELAY`, `CHECKPOINT_QUEUE_SIZE` and `CHECKPOINT_PEEK_TIMEOUT` settings now take effect.
@@ -71,6 +73,8 @@ This minor line is still a release candidate. The last stable release is `0.19.3
 - An image or file that Deep Agents moved out of thread state keeps its `deepagents_blob` digest under the transcript data block's `extras`.
 - Fixes `keep_latest` thread pruning and thread TTL leaving every checkpoint in place on threads with DeltaChannels, such as deep agent threads. Pruning now keeps only the checkpoints needed to read each thread's latest state. Fixes rollback leaving the cancelled run's checkpoints on threads that use DeltaChannel, including runs rolled back while pending.
 - Fixes runs that kept running, calling tools and writing checkpoints after their thread or the run itself was deleted. Deleting a running run now also frees its thread and starts the thread's next queued run. Deprecates the delete run endpoint: cancel a run with `action=rollback` instead. Also fixes deleting a running run, or cancelling it with `action=rollback`, clearing the error its thread had from an earlier run.
+- Reduces serialization overhead for thread history requests that use `select` with `LANGGRAPH_THREAD_HISTORY_MAX_STATE_BYTES` enabled.
+- Stops stream publishing for the rest of a run after a publish exhausts its retries when the async publish queue is enabled, so runs no longer stall during a stream outage. A single event over the stream publish rate limit burst is replaced with a gap instead of failing the stream. Allows server-side cache entries set with `cache_set` to be kept for up to 7 days, and `swr` entries for up to 6 days, when the caller asks for it. Entries with no TTL still expire after 24 hours.
 
 #### Security
 - Python packages in the Wolfi -fips images (psycopg, cryptography, grpcio) now use the image's FIPS-validated OpenSSL instead of their own bundled copies.
@@ -90,6 +94,18 @@ This minor line is still a release candidate. The last stable release is `0.19.3
 - Drops support for langgraph versions older than 1.2.6, which fixes nested subgraph checkpoints being saved under the parent's namespace.
 
 <Accordion title="v0.20 releases">
+<Update label="2026-12-10" tags={["agent-server"]}>
+## v0.20.0rc7
+
+### New Features
+- Reduces per-token streaming overhead by serializing small stream events inline on the event loop instead of offloading every event to a thread pool.
+- Improves thread read latency and memory usage by passing raw JSON bytes through without intermediate parsing
+
+### Fixes
+- Reduces serialization overhead for thread history requests that use `select` with `LANGGRAPH_THREAD_HISTORY_MAX_STATE_BYTES` enabled.
+- Stops stream publishing for the rest of a run after a publish exhausts its retries when the async publish queue is enabled, so runs no longer stall during a stream outage. A single event over the stream publish rate limit burst is replaced with a gap instead of failing the stream. Allows server-side cache entries set with `cache_set` to be kept for up to 7 days, and `swr` entries for up to 6 days, when the caller asks for it. Entries with no TTL still expire after 24 hours.
+
+</Update>
 <Update label="2026-12-08" tags={["agent-server"]}>
 ## v0.20.0rc6
 
